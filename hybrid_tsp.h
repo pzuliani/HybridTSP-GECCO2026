@@ -17,27 +17,22 @@
 #include <map>
 #include <utility>
 
-// ============================================================================
-// Type Definitions
-// ============================================================================
 
+// Type Definitions
 using TourMatrix = std::vector<std::vector<int>>;
 using DistMatrix = std::vector<std::vector<double>>;
 using TrotterSlices = std::vector<TourMatrix>;
 
-// ============================================================================
-// Basic Structures 
-// ============================================================================
 
+// Basic Structures 
 struct Point {
     int id;
     double x;
     double y;
 };
 
-// ============================================================================
+
 // Hybrid-Specific Structures
-// ============================================================================
 
 // Super-node representing a contracted chain of cities
 struct SuperNode {
@@ -108,10 +103,8 @@ struct HybridConfig {
     int sa_preannealing = 100;          // SA pre-annealing steps
 };
 
-// ============================================================================
-// TSP Problem Class
-// ============================================================================
 
+// TSP Problem Class
 class TSPProblem {
 public:
     int N;
@@ -134,9 +127,7 @@ private:
     void compute_weights();
 };
 
-// ============================================================================
 // Core TSP Functions
-// ============================================================================
 
 // Tour conversions
 std::vector<int> tour_matrix_to_list(const TourMatrix& matrix);
@@ -151,9 +142,8 @@ void apply_move_list(std::vector<int>& tour, int idx_start, int idx_end);
 double calculate_tour_energy(const std::vector<int>& tour, const DistMatrix& weights);
 double calculate_tour_energy_matrix(const TourMatrix& tour, const DistMatrix& weights);
 
-// ============================================================================
+
 // Classical Optimization Functions
-// ============================================================================
 
 // Local search with 2-opt
 void local_search_2opt(
@@ -164,7 +154,7 @@ void local_search_2opt(
     int max_iterations
 );
 
-// Simulated annealing (for pool generation)
+// Simulated annealing 
 void simulated_annealing_optimization(
     const TSPProblem& problem,
     std::vector<int>& tour_list,
@@ -175,9 +165,8 @@ void simulated_annealing_optimization(
     int sa_steps
 );
 
-// ============================================================================
+
 // Hybrid Algorithm Functions
-// ============================================================================
 
 // Step 1: Generate initial pool of solutions
 std::vector<PoolEntry> generate_classical_pool(
@@ -235,9 +224,8 @@ double hybrid_solve(
     bool verbose = true
 );
 
-// ============================================================================
+
 // PIMC Quantum Annealing 
-// ============================================================================
 
 double calculate_total_energy(
     const DistMatrix& weights,
@@ -254,9 +242,8 @@ std::pair<std::vector<int>, double> quantum_annealing(
     int sa_preannealing_steps
 );
 
-// ============================================================================
+
 // Utility Functions
-// ============================================================================
 
 // Validate tour
 bool tour_valid(const std::vector<int>& tour, int N);

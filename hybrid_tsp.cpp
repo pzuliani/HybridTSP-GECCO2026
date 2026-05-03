@@ -1,22 +1,15 @@
 #include "hybrid_tsp.h"
 
-// ============================================================================
-// Global Random Generator
-// ============================================================================
+
 
 std::random_device rd;
 std::mt19937 gen(rd());
 
-// ============================================================================
-// Constants
-// ============================================================================
 
+// Constants
 const double PI = 3.14159265358979323846;
 const double RRR = 6378.388;  // Earth radius for GEO coordinates
 
-// ============================================================================
-// Helper Functions
-// ============================================================================
 
 double convert_to_radians(double x) {
     int deg = (int)x;
@@ -28,10 +21,7 @@ int nint(double x) {
     return (int)(x + 0.5);
 }
 
-// ============================================================================
 // TSPProblem Implementation
-// ============================================================================
-
 std::string TSPProblem::parse_header_value(const std::string& line) {
     size_t colon_pos = line.find(':');
     return (colon_pos != std::string::npos) ? line.substr(colon_pos + 1) : "";
@@ -139,10 +129,8 @@ void TSPProblem::set_from_matrix(const DistMatrix& weight_matrix) {
     coords.clear();
 }
 
-// ============================================================================
-// Tour Conversion Functions
-// ============================================================================
 
+// Tour Conversion Functions
 std::vector<int> tour_matrix_to_list(const TourMatrix& matrix) {
     int N = matrix.size();
     std::vector<int> tour_list;
@@ -195,10 +183,7 @@ TourMatrix generate_random_tour(int N) {
     return list_to_tour_matrix(nodes, N);
 }
 
-// ============================================================================
 // 2-Opt Move Functions
-// ============================================================================
-
 void apply_move_inplace(TourMatrix& matrix, int i, int j, int k, int l) {
     matrix[i][j] = matrix[j][i] = 0;
     matrix[k][l] = matrix[l][k] = 0;
@@ -218,10 +203,8 @@ void apply_move_list(std::vector<int>& tour, int idx_start, int idx_end) {
     }
 }
 
-// ============================================================================
-// Energy Calculation Functions
-// ============================================================================
 
+// Energy Calculation Functions
 double calculate_tour_energy(const std::vector<int>& tour, const DistMatrix& weights) {
     double energy = 0.0;
     int N = tour.size();
@@ -270,10 +253,8 @@ double calculate_total_energy(const DistMatrix& weights, const TrotterSlices& to
     return H;
 }
 
-// ============================================================================
-// Tour Validation
-// ============================================================================
 
+// Tour Validation
 bool tour_valid(const std::vector<int>& tour, int N) {
     if ((int)tour.size() != N) return false;
 
@@ -285,10 +266,8 @@ bool tour_valid(const std::vector<int>& tour, int N) {
     return true;
 }
 
-// ============================================================================
-// Simulated Annealing Optimization
-// ============================================================================
 
+// Simulated Annealing Optimization
 void simulated_annealing_optimization(
     const TSPProblem& problem,
     std::vector<int>& tour_list,
@@ -354,17 +333,15 @@ void local_search_2opt(
     TourMatrix& tour_matrix,
     int max_iterations
 ) {
-    // Use SA with very low temperature (essentially greedy local search)
+    
     simulated_annealing_optimization(
         problem, tour_list, pos_in_tour, tour_matrix,
         0.01, 0.001, max_iterations
     );
 }
 
-// ============================================================================
-// Step 1: Generate Classical Pool
-// ============================================================================
 
+// Step 1: Generate Classical Pool
 std::vector<PoolEntry> generate_classical_pool(
     const TSPProblem& problem,
     int N_I,
@@ -401,10 +378,8 @@ std::vector<PoolEntry> generate_classical_pool(
     return pool;
 }
 
-// ============================================================================
-// Step 2: Analyze Edge Frequencies
-// ============================================================================
 
+// Step 2: Analyze Edge Frequencies
 EdgeAnalysis analyze_edge_frequencies(
     const std::vector<PoolEntry>& pool,
     int N_S,
@@ -450,10 +425,8 @@ EdgeAnalysis analyze_edge_frequencies(
     return result;
 }
 
-// ============================================================================
-// Step 3: Contract Graph
-// ============================================================================
 
+// Step 3: Contract Graph
 ContractionResult contract_graph(
     const std::vector<std::pair<int,int>>& fixed_edges,
     int N
@@ -507,8 +480,6 @@ ContractionResult contract_graph(
                 sn.endpoint_B = sn.cities.back();
                 result.super_nodes.push_back(sn);
             } else {
-                // Single city that was degree 1 but neighbor was already visited
-                // This shouldn't happen in practice, treat as free city
                 result.city_to_super_node[sn.cities[0]] = -1;
                 super_node_id--;
             }
@@ -518,7 +489,7 @@ ContractionResult contract_graph(
     // Second pass: find cycles (all degree 2, no endpoints visited yet)
     for (int start = 0; start < N; ++start) {
         if (degree[start] == 2 && !visited[start]) {
-            // This is part of a cycle
+            
             SuperNode sn;
             sn.id = super_node_id++;
 
@@ -544,7 +515,7 @@ ContractionResult contract_graph(
                 sn.endpoint_B = sn.cities.back();
                 result.super_nodes.push_back(sn);
             } else {
-                // Single city "cycle" - reset to free city (same fix as first pass)
+  
                 for (int city : sn.cities) {
                     result.city_to_super_node[city] = -1;
                 }
@@ -565,10 +536,8 @@ ContractionResult contract_graph(
     return result;
 }
 
-// ============================================================================
-// Step 4: Build Sub-TSP
-// ============================================================================
 
+// Step 4: Build Sub-TSP
 SubTSP build_sub_tsp(
     const TSPProblem& original_problem,
     const ContractionResult& contraction
@@ -638,10 +607,8 @@ SubTSP build_sub_tsp(
     return result;
 }
 
-// ============================================================================
-// Step 5: PIMC Quantum Annealing
-// ============================================================================
 
+// Step 5: PIMC Quantum Annealing
 std::pair<std::vector<int>, double> quantum_annealing(
     const TSPProblem& problem,
     int steps,
@@ -798,10 +765,8 @@ std::vector<int> solve_sub_tsp_pimc(
     return tour;
 }
 
-// ============================================================================
-// Step 6: Expand Tour
-// ============================================================================
 
+// Step 6: Expand Tour
 std::vector<int> expand_tour(
     const std::vector<int>& sub_tour,
     const SubTSP& sub_tsp,
@@ -815,7 +780,6 @@ std::vector<int> expand_tour(
     if (N_sub == 0) return full_tour;
 
     // Step 1: Rotate sub_tour to start from a free city (if any exists)
-    // This avoids the circular dependency problem for the first element
     int start_offset = 0;
     for (int i = 0; i < N_sub; ++i) {
         const auto& entity = sub_tsp.entity_map[sub_tour[i]];
@@ -845,7 +809,7 @@ std::vector<int> expand_tour(
             const SuperNode& sn = contraction.super_nodes[entity.original_id];
 
             if (full_tour.empty()) {
-                // First element is a super-node (shouldn't happen after rotation, but handle it)
+                // First element is a super-node 
                 // Just insert in default order
                 for (int city : sn.cities) {
                     full_tour.push_back(city);
@@ -876,10 +840,8 @@ std::vector<int> expand_tour(
     return full_tour;
 }
 
-// ============================================================================
-// Step 7: Update Pool
-// ============================================================================
 
+// Step 7: Update Pool
 void update_pool(
     std::vector<PoolEntry>& pool,
     const std::vector<int>& new_tour,
@@ -903,10 +865,8 @@ void update_pool(
     }
 }
 
-// ============================================================================
-// Print Functions
-// ============================================================================
 
+// Print Functions
 void print_config(const HybridConfig& config) {
     std::cout << "=== Hybrid TSP Configuration ===" << std::endl;
     std::cout << "Pool size (N_I): " << config.N_I << std::endl;
@@ -947,10 +907,8 @@ void print_contraction_stats(const ContractionResult& contraction, int original_
               << contraction.N_sub << " (from " << original_N << ")" << std::endl;
 }
 
-// ============================================================================
-// Main Hybrid Solver
-// ============================================================================
 
+// Main Hybrid Solver
 double hybrid_solve(
     const TSPProblem& problem,
     HybridConfig& config,
@@ -1118,7 +1076,7 @@ double hybrid_solve(
             if (verbose) {
                 std::cout << "Warning: Expanded tour is invalid. Skipping." << std::endl;
 
-                // Debug: identify the specific problem
+                // Debug
                 std::cout << "  DEBUG: full_tour.size()=" << full_tour.size()
                           << ", expected N=" << problem.N << std::endl;
 
@@ -1211,7 +1169,7 @@ double hybrid_solve(
     long long classical_time_ms = total_time_ms - pimc_time_ms;
     long long other_time_ms = classical_time_ms - local_search_time_ms;
 
-    // Always print timing summary (for parsing in quiet mode)
+    
     double pimc_pct = total_time_ms > 0 ? (100.0 * pimc_time_ms / total_time_ms) : 0.0;
     double ls_pct = total_time_ms > 0 ? (100.0 * local_search_time_ms / total_time_ms) : 0.0;
 
@@ -1233,7 +1191,6 @@ double hybrid_solve(
                   << (100.0 * other_time_ms / total_time_ms) << "%)" << std::endl;
         std::cout << "==============================" << std::endl;
     } else {
-        // Compact summary for quiet mode (parseable)
         std::cout << "TIMING: " << total_time_ms << "ms PIMC:" << std::fixed << std::setprecision(1)
                   << pimc_pct << "% LS:" << ls_pct << "%" << std::endl;
     }
@@ -1241,10 +1198,8 @@ double hybrid_solve(
     return best_energy;
 }
 
-// ============================================================================
-// Main Function
-// ============================================================================
 
+// Main Function
 void print_usage(const char* prog_name) {
     std::cout << "Usage: " << prog_name << " <tsp_file> [options]" << std::endl;
     std::cout << "\nOptions:" << std::endl;
@@ -1273,7 +1228,6 @@ int main(int argc, char* argv[]) {
     HybridConfig config;
     bool verbose = true;
 
-    // Parse command line arguments
     for (int i = 2; i < argc; ++i) {
         std::string arg = argv[i];
 
@@ -1322,7 +1276,6 @@ int main(int argc, char* argv[]) {
     // Run hybrid solver
     double best_energy = hybrid_solve(problem, config, verbose);
 
-    // Always print final result (for parsing)
     std::cout << "\nFinal Result: " << best_energy << std::endl;
 
     return 0;
